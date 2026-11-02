@@ -13,13 +13,13 @@ thiserror = "2"
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 actix-cors = "0.7.2"
 actix-web = { version = "4.18.1" }
-async-openai = { version = "0.42.2", features = ["embedding"] }
+async-openai = { version = "0.43.0", features = ["embedding"] }
 chrono = { version = "0.4.45", features = ["serde" ] }
 confik = "0.15.13"
 deadpool-postgres = { version = "0.14.2", features = ["serde"] }
 dotenvy = "0.15.7"
 env_logger = "0.11.11"
-log = "0.4.34"
+log = "0.4.35"
 moka = { version = "0.12", features = ["future"] }
 qdrant-client = "1.20.0"
 reqwest = { version = "0.13.5", features = ["json"] }
