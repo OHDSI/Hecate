@@ -8,7 +8,7 @@ covered separately.
 - **Rust**
 - **PostgreSQL**
 - **Qdrant** vector database
-- **OpenAI API key** for generating embeddings for unknown search queries
+- **OpenAI or OpenAI-compatible embedding service** and its API key for generating embeddings for unknown search queries
 
 ## 1. PostgreSQL Setup
 
@@ -21,7 +21,8 @@ You need to obtain the OHDSI vocabulary CSV files from [Athena](https://athena.o
 bundle and load the following tables:
 
 ```sql
-CREATE SCHEMA vocab_27_feb_2026;  -- must match your VOCAB_SCHEMA env var
+CREATE SCHEMA vocab_27_feb_2026;
+-- must match your VOCAB_SCHEMA env var
 
 -- The core tables needed:
 -- concept, concept_relationship, concept_ancestor, concept_synonym, relationship
@@ -33,7 +34,7 @@ Phoebe provides recommended concept relationships. To enable the `/api/concepts/
 the Phoebe data into the same schema:
 
 ```sql
-CREATE TABLE vocab_27_feb_2026.phoebe  -- must match your VOCAB_SCHEMA env var
+CREATE TABLE vocab_27_feb_2026.phoebe -- must match your VOCAB_SCHEMA env var
 (
     concept_id_1    INTEGER,
     concept_id_2    INTEGER,
@@ -135,8 +136,10 @@ CACHE_TTL_DAYS=35
 SEARCH_CACHE_MAX_ENTRIES=1000
 EMBEDDING_CACHE_MAX_ENTRIES=128000
 
-# OpenAI (for embedding unknown search queries)
+# Embedding service (OpenAI by default)
 OPENAI_API_KEY=sk-your-key-here
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_EMBEDDING_MODEL=text-embedding-3-large
 
 # UMLS API key (optional — needed for the /api/concepts/{id}/definition endpoint)
 # Get one at https://uts.nlm.nih.gov/uts/
@@ -144,6 +147,16 @@ UMLS_API_KEY=your-umls-key-here
 ```
 
 > The `PG__` prefix with double underscores is the nested config format used by `confik`/`deadpool-postgres`.
+
+You can change `OPENAI_BASE_URL` to a different embedding service that matches the OpenAI API specification, for
+example `http://localhost:8000/v1`, and set `OPENAI_API_KEY` to that service's key. Use the API base URL, including
+any required prefix such as `/v1`; the client appends `/embeddings`. If unset, the base URL defaults to
+`https://api.openai.com/v1`.
+
+Set `OPENAI_EMBEDDING_MODEL` to select the model sent to the embedding service; it defaults to `text-embedding-3-large`.
+The service must accept the configured model and `dimensions=1024`, and return
+embeddings compatible with those stored in Qdrant. Using a different embedding model requires regenerating the
+stored vectors with that model; matching the vector dimensions alone is not sufficient.
 
 ## 5. Run the API
 

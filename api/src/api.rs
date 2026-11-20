@@ -409,6 +409,7 @@ async fn search(
                 input,
                 client,
                 &state.openai_client,
+                &state.openai_embedding_model,
                 &state.embedding_cache,
                 search_limit,
                 collection_name,
@@ -755,11 +756,13 @@ async fn recommend(
     input: &str,
     client: &Qdrant,
     openai_client: &async_openai::Client<async_openai::config::OpenAIConfig>,
+    embedding_model: &str,
     embedding_cache: &Cache<String, Vec<f32>>,
     limit: u64,
     collection_name: &str,
 ) -> Result<Vec<ScoredPoint>, anyhow::Error> {
-    let vector = fetch_embeddings_cached(openai_client, input, embedding_cache).await?;
+    let vector =
+        fetch_embeddings_cached(openai_client, embedding_model, input, embedding_cache).await?;
     Ok(client
         .search_points(SearchPointsBuilder::new(collection_name, vector, limit).with_payload(true))
         .await?

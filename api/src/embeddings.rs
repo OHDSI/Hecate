@@ -7,12 +7,13 @@ use moka::future::Cache;
 
 pub async fn fetch_embeddings_cached(
     client: &Client<OpenAIConfig>,
+    model: &str,
     input: &str,
     cache: &Cache<String, Vec<f32>>,
 ) -> Result<Vec<f32>> {
     cache
         .try_get_with(input.to_string(), async {
-            fetch_embeddings(client, input)
+            fetch_embeddings(client, model, input)
                 .await
                 .map(|result| result.embedding)
         })
@@ -20,11 +21,15 @@ pub async fn fetch_embeddings_cached(
         .map_err(|error| anyhow::anyhow!("Embedding request failed: {error}"))
 }
 
-pub async fn fetch_embeddings(client: &Client<OpenAIConfig>, input: &str) -> Result<Embedding> {
-    info!("Fetching embedding from OpenAI for {:?}", input);
+pub async fn fetch_embeddings(
+    client: &Client<OpenAIConfig>,
+    model: &str,
+    input: &str,
+) -> Result<Embedding> {
+    info!("Fetching embedding for {:?}", input);
 
     let request = CreateEmbeddingRequestArgs::default()
-        .model("text-embedding-3-large")
+        .model(model)
         .input(input)
         .dimensions(1024u32)
         .build()?;
@@ -59,6 +64,8 @@ mod tests {
                 .app_data(web::Data::new(server_requests.clone()))
                 .route("/embeddings", web::post().to(
                     |requests: web::Data<Arc<AtomicUsize>>, body: web::Json<serde_json::Value>| async move {
+                        assert_eq!(body["model"], "custom-embedding-model");
+                        assert_eq!(body["dimensions"], 1024);
                         requests.fetch_add(1, Ordering::SeqCst);
                         tokio::time::sleep(Duration::from_millis(20)).await;
                         let data = if body["input"] == "empty" {
@@ -87,13 +94,13 @@ mod tests {
         );
         let cache = Cache::new(10);
         let (first, second) = tokio::join!(
-            fetch_embeddings_cached(&client, "test", &cache),
-            fetch_embeddings_cached(&client, "test", &cache),
+            fetch_embeddings_cached(&client, "custom-embedding-model", "test", &cache),
+            fetch_embeddings_cached(&client, "custom-embedding-model", "test", &cache),
         );
         assert_eq!(first.unwrap(), vec![0.1, 0.2]);
         assert_eq!(second.unwrap(), vec![0.1, 0.2]);
         assert_eq!(
-            fetch_embeddings_cached(&client, "test", &cache)
+            fetch_embeddings_cached(&client, "custom-embedding-model", "test", &cache)
                 .await
                 .unwrap(),
             vec![0.1, 0.2]
@@ -103,7 +110,7 @@ mod tests {
         // A failed fetch must be retried on the next request rather than cached.
         for _ in 0..2 {
             assert!(
-                fetch_embeddings_cached(&client, "empty", &cache)
+                fetch_embeddings_cached(&client, "custom-embedding-model", "empty", &cache)
                     .await
                     .is_err()
             );

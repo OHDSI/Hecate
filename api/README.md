@@ -17,7 +17,10 @@ The main API backend for Hecate, providing concept search and data retrieval end
    ```
 
 2. The API uses environment variables for configuration. Copy `.env.example` to `.env` and update the file with your
-   specific configuration values
+   specific configuration values. Set `OPENAI_API_KEY` for your embedding provider; optionally change
+   `OPENAI_BASE_URL` (default: `https://api.openai.com/v1`) to an OpenAI-compatible API base URL.
+   Set `OPENAI_EMBEDDING_MODEL` to choose a model (default: `text-embedding-3-large`).
+   See the [local installation guide](./LOCAL_INSTALL.md#4-environment-configuration) for compatibility requirements.
 
 3. Run the application:
    ```bash

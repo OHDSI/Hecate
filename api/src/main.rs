@@ -40,6 +40,7 @@ struct StateWrapper {
     pg_pool: Pool,
     qdrant_client: Qdrant,
     openai_client: OpenAIClient<async_openai::config::OpenAIConfig>,
+    openai_embedding_model: String,
     expand_cache: Cache<ExpandCacheKey, ExpandResponse>,
     children_cache: Cache<i32, Vec<Concept>>,
     parents_cache: Cache<i32, Vec<Concept>>,
@@ -177,6 +178,7 @@ async fn create_state(config: &Configs) -> anyhow::Result<Data<StateWrapper>> {
 
     info!("Initializing OpenAI client");
     let openai_client = OpenAIClient::new();
+    let openai_embedding_model = config.openai_embedding_model.clone();
 
     let state = Data::new(StateWrapper {
         concept_index,
@@ -184,6 +186,7 @@ async fn create_state(config: &Configs) -> anyhow::Result<Data<StateWrapper>> {
         pg_pool,
         qdrant_client,
         openai_client,
+        openai_embedding_model,
         expand_cache,
         children_cache,
         parents_cache,

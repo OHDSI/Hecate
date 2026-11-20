@@ -22,6 +22,8 @@ pub struct Configs {
     pub cache_ttl_days: u64,
     pub search_cache_max_entries: u64,
     pub embedding_cache_max_entries: u64,
+    #[confik(default = "text-embedding-3-large".to_string())]
+    pub openai_embedding_model: String,
 }
 
 impl Default for Configs {
@@ -36,6 +38,7 @@ impl Default for Configs {
             cache_ttl_days: 35,
             search_cache_max_entries: 1000,
             embedding_cache_max_entries: 128_000,
+            openai_embedding_model: "text-embedding-3-large".to_string(),
         }
     }
 }
